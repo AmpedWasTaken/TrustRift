@@ -2,7 +2,7 @@
 
 **Original security research tooling · Windows C++17 · PowerShell · Python**
 
-> **Research status:** Local attack-surface mapping tools are implemented. No vulnerability, sandbox escape, SYSTEM escalation or previously unknown multi-CVE chain has been demonstrated. Privileged COM services are often intentional Windows architecture.
+> **Research status:** Local attack-surface mapping tools are implemented. No newly discovered vulnerability, sandbox escape, SYSTEM escalation or original multi-CVE chain has been demonstrated. The repository also includes a read-only analysis of one *already published* COM privilege-escalation CVE. Privileged COM services are often intentional Windows architecture.
 
 TrustRift explores **Windows COM class → AppID → privileged service** relationships and how they change across Windows versions. The objective is to discover a *previously undocumented boundary failure* using reproducible evidence, not to glue together unrelated existing CVE exploits.
 
@@ -63,6 +63,26 @@ python -m trustrift .\evidence\before.json --compare .\evidence\after.json --out
 ~~~
 
 Shows added, removed or changed COM-to-service registrations. A registration difference is not evidence of a vulnerability fix, and the report never calls it one.
+
+## A real, attributed COM vulnerability case: CVE-2026-66804
+
+**This is an actual published Windows privilege-escalation flaw, not a TrustRift discovery or exploit.** Google Project Zero documented a dangling CrossDevice COM registration involved in an unauthorized privileged-load scenario; Microsoft fixed the issue on August 11, 2026. The original historical vulnerability and its severity are source-backed, but this repository does not exploit it.
+
+- [Project Zero's technical disclosure](https://projectzero.google/2026/09/windows-dangling-com.html)
+- [Microsoft Security Update Guide](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-66804)
+- [Dedicated research case and official version boundaries](docs/KNOWN-CVE-2026-66804.md)
+
+New **read-only Windows evidence collector** and **offline Python case classifier**:
+
+~~~powershell
+.\scripts\Inspect-KnownCrossDeviceCase.ps1 -OutputPath evidence\crossdevice-case.json
+
+python -m trustrift.known_com_case --evidence evidence\crossdevice-case.json --output evidence\crossdevice-report.json
+~~~
+
+The collector only reads the documented COM registration and OS version, checks whether its declared server file exists, and records evidence without activating the COM object, writing files or loading DLLs. The Python classifier compares to Microsoft's published Windows build boundaries and **never claims exploitability or SYSTEM access**.
+
+Unit tests use a clearly labeled synthetic fixture. Neither the existence of a COM registry entry nor a below-fixed-baseline Windows build independently proves a functioning privilege-escalation exploit.
 
 ## Gate 3 and Gate 4 — real observation infrastructure
 
