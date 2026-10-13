@@ -1,11 +1,12 @@
+evidence/
+build/
+windows/build/
+.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.venv/
-build/
-out/
-evidence/
 *.exe
 *.dll
 *.pdb
 *.dmp
+*.log

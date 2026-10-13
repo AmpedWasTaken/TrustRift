@@ -1,0 +1,49 @@
+{
+  "schema": "trustrift.inventory.v1",
+  "collected_at_utc": "2026-10-13T08:00:00Z",
+  "truncated": false,
+  "subject": {
+    "token_admin_enabled": false
+  },
+  "host": {
+    "os_version": "10.0.22631",
+    "source": "synthetic_fixture_NOT_a_real_host"
+  },
+  "appids": [
+    {
+      "appid": "{AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA}",
+      "local_service": "DemoPrivilegeService",
+      "run_as": "",
+      "launch_permission_configured": true,
+      "access_permission_configured": false
+    },
+    {
+      "appid": "{BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBBBB}",
+      "local_service": "",
+      "run_as": "Interactive User",
+      "launch_permission_configured": false,
+      "access_permission_configured": false
+    }
+  ],
+  "classes": [
+    {
+      "clsid": "{CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCCCC}",
+      "appid": "{AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA}"
+    },
+    {
+      "clsid": "{DDDDDDDD-DDDD-4DDD-8DDD-DDDDDDDDDDDD}",
+      "appid": "{AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA}"
+    },
+    {
+      "clsid": "{EEEEEEEE-EEEE-4EEE-8EEE-EEEEEEEEEEEE}",
+      "appid": "{BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBBBB}"
+    }
+  ],
+  "services": [
+    {
+      "name": "DemoPrivilegeService",
+      "account": "LocalSystem",
+      "state": "Running"
+    }
+  ]
+}

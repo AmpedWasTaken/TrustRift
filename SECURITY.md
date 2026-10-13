@@ -1,9 +1,7 @@
-# Responsible research
+# Security and responsible research
 
-Only the representation-state invariant from CVE-2026-85046 is probed. This repository contains no remote-targeting, shellcode, kernel exploit, browser sandbox escape, arbitrary memory access, payload delivery or SYSTEM escalation.
+Read-only local Windows COM and service configuration inventory, current-process token information and offline snapshot comparison are the only implemented operations. No privileged COM service is activated, no kernel vulnerability is exploited, no remote host is targeted and no security token or ACL is changed.
 
-Use historical vulnerable V8 builds only in an isolated, disposable research VM. Never imply that a patched/unpatched software-version string alone proves exploitation. Raw evidence from actual tools is required.
+Real host inventories can disclose software/service configurations. Keep them private; the evidence directory is excluded from Git. The included fixture is clearly synthetic.
 
-The earlier Windows ACL example was an **authorized permissions restoration**, not an exploit. It has been removed from the active branch to avoid misleading claims; repository history is retained transparently.
-
-Third-party V8-derived regression techniques remain under their upstream license. Give original discoverers and incident responders credit.
+A priority score is not CVSS. A LocalSystem COM service is not inherently a misconfiguration. No novel CVE or functional attack chain has been found or demonstrated. Any new security vulnerability should be privately reproduced and reported through coordinated disclosure before publishing details.
