@@ -5,6 +5,8 @@
 
 #include <windows.h>
 #include <sddl.h>
+#include <shlobj.h>
+#include <cwchar>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -39,14 +41,12 @@ std::string escape(const std::string& str) {
     return result + "\"";
 }
 std::wstring programData() {
-    DWORD len = GetEnvironmentVariableW(L"ProgramData", nullptr, 0);
-    if (!len || len > 32768) return {};
-    std::wstring out(len, L'\0');
-    DWORD got = GetEnvironmentVariableW(L"ProgramData", out.data(), len);
-    if (!got || got >= len) return {};
-    out.resize(got);
-    if (out.empty()) return {};
-    if (out.back() == L'\\') out.pop_back();
+    PWSTR data = nullptr;
+    if (FAILED(SHGetKnownFolderPath(FOLDERID_ProgramData, KF_FLAG_DEFAULT,
+                                    nullptr, &data)) || !data) return {};
+    std::wstring out(data);
+    CoTaskMemFree(data);
+    if (!out.empty() && out.back() == L'\\') out.pop_back();
     return out;
 }
 std::string ownSid(HANDLE token) {
