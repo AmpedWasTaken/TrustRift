@@ -64,6 +64,56 @@ python -m trustrift .\evidence\before.json --compare .\evidence\after.json --out
 
 Shows added, removed or changed COM-to-service registrations. A registration difference is not evidence of a vulnerability fix, and the report never calls it one.
 
+## Gate 3 and Gate 4 — real observation infrastructure
+
+TrustRift now includes a **native Windows boundary probe** and an offline three-snapshot evidence comparison. This is useful for investigating potential local privilege escalations, but **no privilege escalation or CVE-specific impact has been observed**.
+
+- The lab administrator creates a one-time, protected marker under the real Windows ProgramData folder.
+- The native observer uses its **own Windows access token** and a read-only file open to capture an authentic deny/allow result, actual SID, integrity, elevation, logon ID, OS build and UBR.
+- The evidence collector records the executable SHA-256 and full native output.
+- The comparator checks baseline → candidate → patched observations, matched builds and binary hashes, while refusing to infer exploitation or patch causality.
+
+Setup in an **elevated Windows PowerShell 5.1 console, inside your disposable VM**:
+
+~~~powershell
+.\scripts\Initialize-TrustRiftFixture.ps1
+~~~
+
+Build in Visual Studio Developer PowerShell:
+
+~~~powershell
+cmake -S windows -B windows\build -A x64
+cmake --build windows\build --config Release
+~~~
+
+Capture a *normal non-elevated user's* baseline in the VM:
+
+~~~powershell
+.\scripts\Collect-BoundarySnapshot.ps1 -Phase baseline -OutputPath evidence\baseline.json
+~~~
+
+The candidate measurement can be performed **only after separately authorized, genuine vulnerability research**. TrustRift contains no exploit that makes this pass. Do not fake this by running as administrator.
+
+~~~powershell
+.\scripts\Collect-BoundarySnapshot.ps1 -Phase candidate -OutputPath evidence\candidate.json
+~~~
+
+On a separately verified, otherwise matched and updated Windows VM with an equivalent fixture and **the same binary**:
+
+~~~powershell
+.\scripts\Collect-BoundarySnapshot.ps1 -Phase patched -OutputPath evidence\patched.json
+~~~
+
+Compare the captured evidence offline:
+
+~~~powershell
+python -m trustrift.boundary_evidence --baseline evidence\baseline.json --candidate evidence\candidate.json --patched evidence\patched.json
+~~~
+
+[Read the full stage-3 and stage-4 evidence procedure](docs/BOUNDARY-VALIDATION.md).
+
+**Reporting rule:** If the access check changes, the result is only ACCESS_CAPABILITY_DIFFERENCE_OBSERVED_CAUSE_UNVERIFIED. If the newer build denies access, it is only a negative-control observation. Neither independently proves a COM/RPC bug, a privilege escalation or a patch fix. The current status remains **NOT OBSERVED** until genuine measurements are collected and investigated.
+
 ## Evidence and prior art
 
 - [Original research hypothesis and four-gate criteria](docs/HYPOTHESIS.md)
