@@ -1,75 +1,71 @@
-# Attack Chain 2 — Windows Security Boundary PoC
+# Attack Chain 2 — CVE-2026-85046 V8 Vulnerability Research
 
-**Real Windows API operations · C++17 · independently verifiable evidence · non-destructive**
+**A source-backed, non-weaponizing vulnerability regression experiment.**
 
-> **Research classification:** Windows security-boundary *control demonstration*, **not** a working CVE exploit or a new zero-day chain. The program does not gain SYSTEM privileges, escape a browser sandbox, or exploit a kernel vulnerability. It is intentionally honest about what its outputs prove.
+This project **replaces the previous Windows ACL exercise**, which was not an exploit. The original experiment remains visible in Git history for transparency. Do not present it as privilege escalation.
 
-This repository implements a **four-stage, end-to-end Windows demonstration** using the actual OS access-check and security-descriptor mechanisms. It does not print fabricated results: it creates a real child process, makes a real test file temporarily write-protected, observes an actual Windows `ACCESS_DENIED` result, restores the file's original ACL using the current owner's legitimate access, and writes and verifies a non-destructive proof marker.
+## Real-world chain: BlueMoon, September 2026
 
-## The four stages
+Proofpoint and Volexity documented three separate vulnerabilities used together in real attacks. This sequence was publicly documented before this repository existed: **it is not a newly discovered exploit chain.**
 
-| Step | Action executed | Objective evidence | Does this exploit a CVE? |
+| Stage | Vulnerability | Boundary | Independent reproduction in this repository |
 | --- | --- | --- | --- |
-| 1. Initial code execution | `CreateProcessW` launches this executable in `--child` mode, reporting its own token | Child exits successfully; parent/child process identifiers | **No**; legitimate code execution |
-| 2. Security boundary verification | Adds an explicit **deny-write** ACE for Everyone to its **own temporary test file**, then attempts a Windows write open | `CreateFileW(FILE_WRITE_DATA)` fails with `ERROR_ACCESS_DENIED` | **No**; boundary is enforced |
-| 3. Authorized permission restoration | Restores the file's original DACL via `SetNamedSecurityInfoW` | API success; caller's integrity/elevation unchanged | **No**; there is **no** privilege escalation |
-| 4. Proof of impact | Appends `ATTACK-CHAIN2-PROOF\n` after restoring permissions, then reads back and compares | Actual file contents on disk; result JSON | **No**; controlled authorized action |
+| 1 | CVE-2026-85046 | Chromium V8 JIT representation/type confusion | **Runnable invariant probe; real vulnerable/fixed builds still need testing** |
+| 2 | CVE-2026-87491 | V8 / WebAssembly sandbox escape | **Not reproduced** |
+| 3 | CVE-2026-85880 | Windows ALPC kernel local privilege escalation | **Not reproduced** |
+| 4 | Follow-on activity, not a separate CVE | More privileged process execution observed by researchers | **Not reproduced** |
 
-**Important:** Steps 2 and 3 prove that a real Windows authorization boundary makes a measurable difference. The transition in step 3 is an **authorized ACL change**, *not* a sandbox escape or LPE. A full exploit chain would require separate, reproducible vulnerable→patched CVE experiments and evidence of each security boundary crossing.
+**This is NOT a ready-to-run browser-to-SYSTEM exploit.** It does not escape a browser sandbox, execute shellcode, elevate to SYSTEM, exploit the Windows kernel, or prove an unreported CVE chain.
 
-## Build (Windows 10/11, native MSVC, CMake)
+## What is genuinely technical here?
+
+The first BlueMoon CVE has a publicly documented **real V8 source-code defect**, an upstream patch, and a regression test:
+
+- [Chromium security issue 542403045](https://issues.chromium.org/issues/542403045)
+- [V8 security fix e0562d87ad9c17042b581582c99237d798572e67](https://github.com/v8/v8/commit/e0562d87ad9c17042b581582c99237d798572e67)
+- [Original V8 regression test](https://github.com/v8/v8/blob/e0562d87ad9c17042b581582c99237d798572e67/test/mjsunit/regress/regress-crbug-542403045.js)
+
+The first-stage test checks whether optimized Array.prototype.sort leaves behind an impossible internal representation: a Smi-only array that still holds an earlier HeapObject. It reports only INVARIANT_VIOLATED or INVARIANT_HELD. **It does not leak pointers or gain an exploit primitive.**
+
+## Real reproduction using historical and patched V8 d8 binaries
+
+Prepare two **locally supplied research builds** of the V8 d8 engine in an isolated VM: one vulnerable revision and a matched build with the upstream fix. Neither the code nor this repository downloads vulnerable binaries or launches a browser.
+
+Run a single check with the native V8 debugger shell:
 
 ~~~powershell
-git clone https://github.com/AmpedWasTaken/attack-chain2.git
-cd attack-chain2
-cmake -S . -B build -A x64
-cmake --build build --config Release
-.\build\Release\attack_chain2.exe
+& 'C:\research\fixed\d8.exe' --allow-natives-syntax --maglev .\poc\v8_invariant_probe.js
 ~~~
 
-No administrator rights are required. Run from a normal user account and preferably inside a disposable Windows VM. The PoC changes the DACL only of a newly-created file in the current user's temporary directory and restores it before writing. It never changes any system file, service, scheduled task, user account or process token.
-
-The program prints four machine-readable JSON result events. Successful completion reports `"pass":true` on all four steps. A non-zero exit code means at least one step could not be verified. It **does not** automatically claim root/SYSTEM.
-
-Run a second, independent verification against the actual file marker:
+Compare two actual binaries and record SHA-256 hashes, commands, exit codes and raw outputs:
 
 ~~~powershell
-.\scripts\verify.ps1
+python -m tools.compare_v8 --vulnerable-d8 'C:\research\vulnerable\d8.exe' --patched-d8 'C:\research\fixed\d8.exe' --output evidence\v8-comparison.json
 ~~~
 
-The script rebuilds (if needed), executes the native program, checks the four JSON stages in order, and independently reads the generated file to verify the marker. It returns non-zero if a claimed stage was not proven.
+**Expected if the reproducer works on matching builds, not an observed result yet:**
 
-## Folder structure
+| Genuine vulnerable build | Genuine patched build |
+| --- | --- |
+| INVARIANT_VIOLATED | INVARIANT_HELD |
 
-~~~text
-attack-chain2/
-├── src/windows_boundary_poc.cpp      # Native four-stage Windows API implementation
-├── CMakeLists.txt                     # Windows MSVC build
-├── scripts/verify.ps1                # End-to-end evidence verification
-├── docs/RESEARCH-PLAN.md            # What a genuine CVE chain would need to establish
-├── docs/EVIDENCE.md                 # Evidence and CV reporting standards
-├── .github/workflows/validate.yml  # Manual Windows CI, no unattended usage
-├── SECURITY.md
-└── LICENSE
+If any result is inconclusive, the tool refuses to claim the differential was demonstrated.
+
+## Tests for the evidence harness
+
+~~~powershell
+python -m unittest discover -s tests -v
 ~~~
 
-## Proof requirements for a future original CVE chain
+Seven offline unit tests validate evidence classification. They use mocked subprocess results — **they are not a real vulnerability reproduction and must not be described as one**.
 
-A real chained vulnerability discovery requires all of the following, **not** just four printed steps:
+## Evidence and limitations
 
-1. An independently verifiable vulnerable Windows version and affected build numbers.
-2. Source/binary evidence for each actual vulnerability and its required initial privileges.
-3. Before/after token and sandbox evidence proving a **previously forbidden operation** became possible because of the vulnerability, rather than an authorized policy change.
-4. Repeatability on a controlled VM plus a negative result on the corresponding patched build.
-5. Proper credits to the CVE discoverers and responsible disclosure if a new weakness is found.
+A genuine report should include the exact source commits, d8 binary hashes, build configuration, host information, timestamps, actual stdout/stderr, and a patched negative control. Actual execution of historical d8 binaries and Windows kernel debugging have **not** been performed by this project in the current environment.
 
-For an actual historical reference, see [Proofpoint's BlueMoon research](https://www.proofpoint.com/us/blog/threat-insight/once-bluemoon-multiple-state-aligned-threat-actors-rapidly-adopt-novel-exploit). **BlueMoon is already known; this repo does not claim to have discovered or reproduced it.**
+- [Published chain and boundaries](docs/CHAIN.md)
+- [Upstream provenance and evidence requirements](docs/PROVENANCE.md)
+- [Original Proofpoint investigation](https://www.proofpoint.com/us/blog/threat-insight/once-bluemoon-multiple-state-aligned-threat-actors-rapidly-adopt-novel-exploit)
+- [Original Volexity investigation](https://www.volexity.com/blog/2026/09/09/mind-the-patch-gap-multiple-chinese-threat-actors-chain-0-day-exploits-in-chrome-windows/)
 
-## Status and claims
-
-- Windows API code: **written**; requires native Windows build/runtime confirmation.
-- Four-stage evidence verifier: **included**; requires native Windows execution.
-- A Windows kernel exploit / sandbox escape: **not included**.
-- Original multi-CVE exploit chain: **not established**.
-
-Contributions that improve the rigor of evidence, patch comparisons and safe non-destructive checks are welcome. Avoid publishing a deployable browser-to-SYSTEM attack payload here.
+**Credit:** original vulnerability finders, V8 maintainers and incident responders retain attribution. Independent work here is the restricted invariant-check adaptation and reproducibility/evidence harness.
