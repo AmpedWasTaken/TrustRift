@@ -1,0 +1,21 @@
+name: Windows native verification (manual)
+# Manual by design: does not consume GitHub Actions usage on every code push.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run native Win32 four-stage PoC
+        shell: pwsh
+        run: |
+          ./scripts/verify.ps1
+      - name: Report explicit security scope
+        shell: pwsh
+        run: |
+          Write-Host "The PoC demonstrates real Windows ACL enforcement and authorized restoration."
+          Write-Host "No CVE exploit, sandbox escape, or SYSTEM escalation occurs."
