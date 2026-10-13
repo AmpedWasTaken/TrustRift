@@ -1,0 +1,28 @@
+{
+  "schema": "trustrift.known_com_case.v1",
+  "cve": "CVE-2026-66804",
+  "synthetic_fixture": true,
+  "collected_at_utc": "2026-10-13T10:00:00Z",
+  "os": {
+    "major": 10,
+    "minor": 0,
+    "build": 26200,
+    "ubr": 9168
+  },
+  "registration": {
+    "native_registry_view": "64",
+    "clsid": "{E9F83CF2-E0C0-4CA7-AF01-E90C70BEF496}",
+    "clsid_registered": false,
+    "inproc_server_registered": false,
+    "server_path_specified": false,
+    "registered_dll_missing": null,
+    "registered_path_under_programdata": null
+  },
+  "actions": [
+    "synthetic_fixture_only"
+  ],
+  "com_activated": false,
+  "dll_loaded": false,
+  "exploit_executed": false,
+  "privilege_escalation_observed": false
+}
