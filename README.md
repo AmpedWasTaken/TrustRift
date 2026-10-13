@@ -51,17 +51,46 @@ python -m tools.compare_v8 --vulnerable-d8 'C:\research\vulnerable\d8.exe' --pat
 
 If any result is inconclusive, the tool refuses to claim the differential was demonstrated.
 
+## Other two CVEs: source and host evidence
+
+**Stage 2 — CVE-2026-87491:** The real V8 upstream fix is [36079c36283aaf3d0cee0797e46ddc278988f7f2](https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2), which changes `WasmGetOwnProperty` behavior. Its upstream regression file is [regress-543557673.js](https://github.com/v8/v8/blob/36079c36283aaf3d0cee0797e46ddc278988f7f2/test/mjsunit/sandbox/regress/regress-543557673.js). We verify the *actual fixing source*, not a made-up sandbox escape. The upstream regression uses special V8 sandbox-testing mechanisms; it is not a normal browser JavaScript exploit.
+
+Verify the real upstream Git commits for **both V8 CVEs** using your own local V8 checkout:
+
+~~~powershell
+python -m tools.v8_source_audit --repo "C:\src\v8"
+~~~
+
+The output contains actual commit hashes, file lists, and evidence that these are source-verification checks only.
+
+**Stage 3 — CVE-2026-85880:** Microsoft describes a Windows ALPC kernel privilege-escalation flaw. The repository now includes **read-only Windows OS update evidence collection** and a comparator against Microsoft's published affected-version boundaries as listed by NVD. Neither tool attempts kernel exploitation or claims SYSTEM access.
+
+~~~powershell
+.\scripts\windows_kernel_evidence.ps1 -OutputPath evidence\windows-kernel-evidence.json
+python -m tools.windows_build_audit --evidence evidence\windows-kernel-evidence.json
+python -m tools.windows_build_audit --version 10.0.19045.7725
+~~~
+
+The script records the current OS version/UBR, a list of installed hotfixes and current token privilege listing; **do not publish unsanitized endpoint data**. A build below Microsoft's patch baseline does not prove successful exploitation. Builds omitted from NVD's affected-version mapping (including Windows 11 build 22000) are explicitly reported as unmapped, rather than guessed.
+
+Primary references:
+- [V8 stage 2 fixing commit](https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2)
+- [Microsoft CVE-2026-85880](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880)
+- [NVD CVE-2026-85880](https://nvd.nist.gov/vuln/detail/CVE-2026-85880)
+
+**Nothing in these stage-2/3 additions executes a sandbox escape or elevates a Windows token.** Those stages remain **not reproduced**.
+
 ## Tests for the evidence harness
 
 ~~~powershell
 python -m unittest discover -s tests -v
 ~~~
 
-Seven offline unit tests validate evidence classification. They use mocked subprocess results — **they are not a real vulnerability reproduction and must not be described as one**.
+The original seven offline unit tests, plus tests for V8 fixing-commit provenance and Windows published patch baselines, validate evidence classification. They use mocked subprocess results — **they are not a real vulnerability reproduction and must not be described as one**.
 
 ## Evidence and limitations
 
-A genuine report should include the exact source commits, d8 binary hashes, build configuration, host information, timestamps, actual stdout/stderr, and a patched negative control. Actual execution of historical d8 binaries and Windows kernel debugging have **not** been performed by this project in the current environment.
+A genuine report should include the exact source commits, d8 binary hashes, build configuration, host information, timestamps, actual stdout/stderr, and a patched negative control. Actual execution of historical d8 binaries, Windows evidence collection, and kernel debugging have **not** been performed by this project in the current environment. The newly added tests have not been independently run here.
 
 - [Published chain and boundaries](docs/CHAIN.md)
 - [Upstream provenance and evidence requirements](docs/PROVENANCE.md)
