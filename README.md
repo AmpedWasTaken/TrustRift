@@ -112,6 +112,8 @@ python -m trustrift.boundary_evidence --baseline evidence\baseline.json --candid
 
 [Read the full stage-3 and stage-4 evidence procedure](docs/BOUNDARY-VALIDATION.md).
 
+After collecting your own lab evidence, clean up **only the TrustRift fixture** from an elevated VM console with `./scripts/Remove-TrustRiftFixture.ps1`.
+
 **Reporting rule:** If the access check changes, the result is only ACCESS_CAPABILITY_DIFFERENCE_OBSERVED_CAUSE_UNVERIFIED. If the newer build denies access, it is only a negative-control observation. Neither independently proves a COM/RPC bug, a privilege escalation or a patch fix. The current status remains **NOT OBSERVED** until genuine measurements are collected and investigated.
 
 ## Evidence and prior art
