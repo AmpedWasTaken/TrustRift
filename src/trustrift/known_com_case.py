@@ -53,7 +53,8 @@ def analyze(raw: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Invalid Windows release")
     if ubr is not None and (type(ubr) is not int or ubr < 0):
         raise ValueError("Invalid UBR")
-    if registration.get("clsid", "").upper() != EXPECTED_CLSID:
+    clsid = registration.get("clsid")
+    if not isinstance(clsid, str) or clsid.upper() != EXPECTED_CLSID:
         raise ValueError("Evidence does not refer to the original reported CLSID")
     native_view = registration.get("native_registry_view")
     if native_view not in ("32", "64"):
