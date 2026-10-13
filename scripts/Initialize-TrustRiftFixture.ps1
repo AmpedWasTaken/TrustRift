@@ -17,7 +17,9 @@ $p = [Security.Principal.WindowsPrincipal]::new($id)
 if (-not $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Run from an elevated Administrator console in your isolated VM.'
 }
-$root = Join-Path $env:ProgramData 'TrustRift'
+$common = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)
+if (-not $common) { throw 'Unable to locate Windows ProgramData folder' }
+$root = Join-Path $common 'TrustRift'
 $file = Join-Path $root 'boundary-marker.txt'
 if (Test-Path -LiteralPath $root) {
     throw "Refusing to change an existing path. Create only in a clean VM: $root"
